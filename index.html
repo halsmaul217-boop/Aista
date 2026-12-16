@@ -1,0 +1,393 @@
+
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ChatGPT Remix</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;
+ font-family:Arial,sans-serif;
+ background:#11121a;
+ color:white;
+}
+button,input{font:inherit}
+button{cursor:pointer;border:0}
+.hidden{display:none!important}
+
+/* Anmeldung */
+.login-screen{
+ min-height:100vh;
+ display:flex;
+ justify-content:center;
+ align-items:center;
+ padding:20px;
+ background:radial-gradient(circle at top,#39366d,#11121a 70%);
+}
+.login-box{
+ background:#202130;
+ border:1px solid #393b50;
+ padding:35px;
+ width:100%;
+ max-width:420px;
+ border-radius:20px;
+ text-align:center;
+}
+.logo{font-size:45px;color:#9585ff}
+.login-box h1{font-size:29px}
+.login-box p{color:#aaaec4}
+input{
+ width:100%;
+ padding:15px;
+ background:#12131c;
+ color:white;
+ border:1px solid #46495e;
+ border-radius:10px;
+ outline:none;
+}
+input:focus{border-color:#9585ff}
+.login-box input{margin:12px 0}
+.primary{
+ background:#7766ee;
+ color:white;
+ padding:14px;
+ border-radius:10px;
+ width:100%;
+}
+.primary:hover{background:#9385ff}
+.secondary{
+ background:#393b50;
+ color:white;
+ padding:12px;
+ border-radius:10px;
+ width:100%;
+ margin-top:10px;
+}
+.error{color:#ff8585!important}
+.success{color:#79e6a1!important}
+
+/* Chat */
+.app{height:100vh;display:flex}
+.sidebar{
+ width:260px;
+ background:#191a25;
+ padding:18px;
+ display:flex;
+ flex-direction:column;
+ gap:15px;
+}
+.sidebar h2{font-size:21px}
+.new-chat{
+ padding:13px;
+ border-radius:10px;
+ background:#303144;
+ color:white;
+}
+.account{
+ margin-top:auto;
+ color:#aaaec4;
+ overflow-wrap:anywhere;
+ font-size:13px;
+}
+.main{
+ flex:1;
+ display:flex;
+ flex-direction:column;
+ min-width:0;
+}
+.topbar{
+ padding:17px 22px;
+ border-bottom:1px solid #30313d;
+ font-weight:bold;
+}
+.messages{
+ flex:1;
+ overflow-y:auto;
+ padding:25px;
+ width:100%;
+ max-width:850px;
+ margin:auto;
+}
+.welcome{
+ text-align:center;
+ margin-top:17vh;
+}
+.welcome h1{font-size:32px}
+.welcome p{color:#aaaec4}
+.bubble{
+ padding:15px 18px;
+ margin:14px 0;
+ border-radius:15px;
+ background:#242637;
+ line-height:1.6;
+ overflow-wrap:anywhere;
+}
+.user{background:#35344c}
+.composer{
+ padding:20px;
+ width:100%;
+ max-width:850px;
+ margin:auto;
+ display:flex;
+ gap:10px;
+}
+.composer button{padding:0 20px}
+.notice{
+ text-align:center;
+ color:#888da2;
+ font-size:12px;
+ padding:0 15px 12px;
+}
+@media(max-width:650px){
+ .sidebar{width:75px;padding:10px}
+ .sidebar h2{font-size:12px}
+ .new-chat{font-size:11px;padding:10px 4px}
+ .account{font-size:10px;overflow-wrap:anywhere}
+ .messages{padding:12px}
+ .composer{padding:10px}
+ .welcome h1{font-size:25px}
+}
+</style>
+</head>
+
+<body>
+
+<!-- ANMELDUNG -->
+<section class="login-screen" id="loginScreen">
+ <div class="login-box">
+  <div class="logo">✦</div>
+  <h1>ChatGPT Remix</h1>
+  <p>Dein eigener KI-Chat beginnt hier.</p>
+
+  <form id="emailForm">
+   <input id="email" type="email"
+    placeholder="Deine E-Mail-Adresse" required>
+   <button class="primary" type="submit" id="sendButton">
+    Code senden
+   </button>
+  </form>
+
+  <form id="codeForm" class="hidden">
+   <p>Wir haben dir einen sechsstelligen Code gesendet.</p>
+   <input id="code" type="text"
+    inputmode="numeric" maxlength="6"
+    pattern="[0-9]{6}" placeholder="123456" required>
+   <button class="primary" type="submit" id="verifyButton">
+    Anmelden
+   </button>
+   <button class="secondary" type="button" id="backButton">
+    Zurück
+   </button>
+  </form>
+
+  <p id="status"></p>
+ </div>
+</section>
+
+<!-- CHAT -->
+<section class="app hidden" id="chatScreen">
+
+ <aside class="sidebar">
+  <h2>✦ ChatGPT Remix</h2>
+
+  <button class="new-chat" id="newChat">
+   + Neuer Chat
+  </button>
+
+  <div class="account">
+   Angemeldet als:
+   <p id="accountEmail"></p>
+   <button class="secondary" id="logout">
+    Abmelden
+   </button>
+  </div>
+ </aside>
+
+ <main class="main">
+  <header class="topbar">
+   ChatGPT Remix
+  </header>
+
+  <div class="messages" id="messages">
+   <div class="welcome" id="welcome">
+    <h1>Was möchtest du wissen?</h1>
+    <p>Willkommen bei deinem eigenen Chat.</p>
+   </div>
+  </div>
+
+  <form class="composer" id="chatForm">
+   <input id="messageInput"
+    placeholder="Schreibe eine Nachricht..."
+    autocomplete="off">
+   <button class="primary" type="submit">➤</button>
+  </form>
+
+  <div class="notice">
+   Chat-Oberfläche – für echte KI-Antworten ist eine KI-Schnittstelle nötig.
+  </div>
+ </main>
+</section>
+
+<script>
+/* SUPABASE EINSTELLUNGEN */
+const SUPABASE_URL = "DEINE_SUPABASE_URL";
+const SUPABASE_KEY = "DEIN_SUPABASE_PUBLISHABLE_KEY";
+
+const configured =
+ SUPABASE_URL.startsWith("https://") &&
+ !SUPABASE_URL.includes("DEINE_") &&
+ !SUPABASE_KEY.includes("DEIN_");
+
+const supabase = configured
+ ? window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY)
+ : null;
+
+const loginScreen=document.getElementById("loginScreen");
+const chatScreen=document.getElementById("chatScreen");
+const emailForm=document.getElementById("emailForm");
+const codeForm=document.getElementById("codeForm");
+const statusText=document.getElementById("status");
+
+let currentEmail="";
+
+function status(message,type=""){
+ statusText.textContent=message;
+ statusText.className=type;
+}
+
+function showChat(session){
+ loginScreen.classList.add("hidden");
+ chatScreen.classList.remove("hidden");
+ document.getElementById("accountEmail").textContent=
+  session.user.email;
+}
+
+function showLogin(){
+ chatScreen.classList.add("hidden");
+ loginScreen.classList.remove("hidden");
+}
+
+async function checkSession(){
+ if(!supabase){
+  status("Bitte zuerst deine Supabase-Zugangsdaten eintragen.","error");
+  return;
+ }
+
+ const {data,error}=await supabase.auth.getSession();
+
+ if(error) status(error.message,"error");
+ else if(data.session) showChat(data.session);
+}
+
+emailForm.addEventListener("submit",async e=>{
+ e.preventDefault();
+
+ if(!supabase){
+  status("Bitte zuerst Supabase einrichten.","error");
+  return;
+ }
+
+ currentEmail=document.getElementById("email").value.trim();
+ const button=document.getElementById("sendButton");
+ button.disabled=true;
+ button.textContent="Wird gesendet...";
+
+ const {error}=await supabase.auth.signInWithOtp({
+  email:currentEmail,
+  options:{shouldCreateUser:true}
+ });
+
+ button.disabled=false;
+ button.textContent="Code senden";
+
+ if(error){
+  status(error.message,"error");
+ }else{
+  emailForm.classList.add("hidden");
+  codeForm.classList.remove("hidden");
+  status("Code wurde gesendet.","success");
+ }
+});
+
+codeForm.addEventListener("submit",async e=>{
+ e.preventDefault();
+
+ const token=document.getElementById("code").value.trim();
+ const button=document.getElementById("verifyButton");
+
+ if(!/^\d{6}$/.test(token)){
+  status("Bitte einen sechsstelligen Code eingeben.","error");
+  return;
+ }
+
+ button.disabled=true;
+ button.textContent="Wird geprüft...";
+
+ const {data,error}=await supabase.auth.verifyOtp({
+  email:currentEmail,
+  token:token,
+  type:"email"
+ });
+
+ button.disabled=false;
+ button.textContent="Anmelden";
+
+ if(error){
+  status(error.message,"error");
+ }else if(data.session){
+  showChat(data.session);
+ }
+});
+
+document.getElementById("backButton").onclick=()=>{
+ codeForm.classList.add("hidden");
+ emailForm.classList.remove("hidden");
+ status("");
+};
+
+document.getElementById("logout").onclick=async()=>{
+ if(supabase) await supabase.auth.signOut();
+ showLogin();
+};
+
+document.getElementById("newChat").onclick=()=>{
+ document.getElementById("messages").innerHTML=
+  '<div class="welcome" id="welcome"><h1>Was möchtest du wissen?</h1><p>Willkommen bei deinem eigenen Chat.</p></div>';
+};
+
+document.getElementById("chatForm").addEventListener("submit",e=>{
+ e.preventDefault();
+
+ const input=document.getElementById("messageInput");
+ const text=input.value.trim();
+
+ if(!text)return;
+
+ document.getElementById("welcome")?.remove();
+
+ const bubble=document.createElement("div");
+ bubble.className="bubble user";
+ bubble.textContent=text;
+
+ document.getElementById("messages").appendChild(bubble);
+ input.value="";
+ bubble.scrollIntoView({behavior:"smooth"});
+});
+
+if(supabase){
+ supabase.auth.onAuthStateChange((_event,session)=>{
+  if(session) showChat(session);
+  else showLogin();
+ });
+}
+
+checkSession();
+</script>
+
+</body>
+</html>
